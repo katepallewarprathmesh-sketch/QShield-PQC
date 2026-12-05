@@ -1,0 +1,82 @@
+[build-system]
+requires = ["setuptools>=69.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "qshield-pqc"
+version = "0.1.0"
+description = "Post-quantum cryptographic assurance engine: CycloneDX 1.6 CBOM, PQC vulnerability detection, policy gating, and ML-DSA/SLH-DSA DSSE provenance."
+readme = "README.md"
+license = { text = "Apache-2.0" }
+requires-python = ">=3.11"
+authors = [
+  { name = "QShield-PQC Contributors", email = "284222233+katepallewarprathmesh-sketch@users.noreply.github.com" },
+]
+keywords = [
+  "post-quantum",
+  "pqc",
+  "cbom",
+  "cyclonedx",
+  "sarif",
+  "nist-ir-8547",
+  "cnsa-2.0",
+  "ml-kem",
+  "ml-dsa",
+  "dsse",
+]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "Intended Audience :: Information Technology",
+  "License :: OSI Approved :: Apache Software License",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Security :: Cryptography",
+]
+dependencies = [
+  "typer>=0.12.0",
+  "rich>=13.7.0",
+  "pydantic>=2.7.0",
+  "PyYAML>=6.0.1",
+  "jsonschema>=4.22.0",
+  "referencing>=0.35.0",
+  "packaging>=24.0",
+  "tree-sitter>=0.23.0",
+  "tree-sitter-c>=0.23.0",
+  "tree-sitter-go>=0.23.0",
+  "pqcrypto>=1.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.0.0",
+  "cyclonedx-python-lib>=11.0.0",
+]
+
+[project.scripts]
+qshield-pqc = "qshield_pqc.cli:app"
+
+[project.urls]
+Repository = "https://github.com/katepallewarprathmesh-sketch/QShield-PQC"
+Issues = "https://github.com/katepallewarprathmesh-sketch/QShield-PQC/issues"
+Companion = "https://github.com/katepallewarprathmesh-sketch/QShield"
+
+[tool.setuptools]
+include-package-data = true
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+qshield_pqc = [
+  "data/advisories/*.yaml",
+  "data/policies/*.yaml",
+  "data/schemas/*.schema.json",
+  "data/schemas/cyclonedx/*.schema.json",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

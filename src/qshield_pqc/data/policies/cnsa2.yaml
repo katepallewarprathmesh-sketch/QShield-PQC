@@ -1,0 +1,78 @@
+schema_version: "1.0"
+id: cnsa2
+name: "NSA CNSA 2.0 (FAQ Ver. 2.2, Oct 2026) — National Security Systems"
+version: "1.0.0"
+description: >
+  Defense and sovereign National Security Systems profile aligned with NSA CNSA 2.0 FAQ Ver. 2.2
+  (October 2026). Mandates Category 5 PQC (ML-KEM-1024, ML-DSA-87), AES-256, SHA-384/SHA-512, and
+  single-tree LMS or XMSS for software/firmware signing. Disallows multi-tree HSS and XMSSMT.
+  Requires ML-DSA-87 + SLH-DSA-SHA2-256f CBOM provenance signatures.
+reference: "NSA CSI CNSA 2.0 FAQ Ver. 2.2 (October 2026)"
+extends: ir8547
+signing_profile: cnsa2
+gated_environments:
+  - production
+allow_hybrids: false
+require_pqc_in_prod: true
+
+deadlines:
+  deprecated_after: "2030-12-31"
+  disallowed_after: "2033-12-31"
+
+parameter_requirements:
+  kem:
+    - ML-KEM-1024
+  signature:
+    - ML-DSA-87
+  stateful_signature:
+    - LMS
+    - XMSS
+  disallowed_algorithms:
+    - MD5
+    - SHA-1
+    - DES
+    - 3DES
+    - RC4
+    - DSA
+    - RSA-1024
+    - TLSv1.0
+    - TLSv1.1
+    - HSS
+    - XMSSMT
+  symmetric:
+    - AES-256
+  hash:
+    - SHA-384
+    - SHA-512
+    - SHA3-384
+    - SHA3-512
+
+rules:
+  QS-PQC-001:
+    enabled: true
+    baseline: error
+    strict: error
+  QS-PQC-010:
+    enabled: true
+    baseline: error
+    strict: error
+  QS-PQC-020:
+    enabled: true
+    baseline: error
+    strict: error
+  QS-PQC-030:
+    enabled: true
+    baseline: error
+    strict: error
+  QS-PQC-040:
+    enabled: true
+    baseline: warning
+    strict: error
+  QS-PQC-050:
+    enabled: true
+    baseline: error
+    strict: error
+  QS-PQC-060:
+    enabled: true
+    baseline: note
+    strict: warning

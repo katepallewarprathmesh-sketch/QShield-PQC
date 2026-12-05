@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://qshield-pqc.dev/schemas/scan-unit.v1.schema.json",
+  "title": "QShield-PQC ScanUnit v1",
+  "description": "Normalized WASI-ready detector input representing one repository file.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "unit_id",
+    "rel_path",
+    "language",
+    "environment",
+    "content_sha256",
+    "size_bytes",
+    "content"
+  ],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "unit_id": { "type": "string", "minLength": 1 },
+    "rel_path": { "type": "string", "minLength": 1 },
+    "language": {
+      "type": "string",
+      "enum": ["python", "go", "c", "cpp", "cmake", "lockfile", "config", "unknown"]
+    },
+    "environment": {
+      "type": "string",
+      "enum": ["production", "development", "test", "unknown"]
+    },
+    "content_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "size_bytes": { "type": "integer", "minimum": 0 },
+    "content": { "type": "string" },
+    "compiler": { "type": ["string", "null"] },
+    "compiler_version": { "type": ["string", "null"] },
+    "build_flags": {
+      "type": "array",
+      "items": { "type": "string" },
+      "default": []
+    },
+    "annotations": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["kind", "line", "raw"],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": ["migrate", "legacy-use", "budget", "agility-provider"]
+          },
+          "line": { "type": "integer", "minimum": 1 },
+          "target": { "type": ["string", "null"] },
+          "due": { "type": ["string", "null"], "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+          "ticket": { "type": ["string", "null"] },
+          "owner": { "type": ["string", "null"] },
+          "reason": { "type": ["string", "null"] },
+          "interface": { "type": ["string", "null"] },
+          "budgets": {
+            "type": "object",
+            "additionalProperties": { "type": "integer", "minimum": 1 }
+          },
+          "raw": { "type": "string" }
+        }
+      }
+    }
+  }
+}

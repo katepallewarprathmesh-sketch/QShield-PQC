@@ -1,0 +1,36 @@
+schema_version: "1.0"
+id: eo14412-hva
+name: "US Federal EO 14412 & OMB M-26-15 — High-Value Assets Overlay"
+version: "1.0.0"
+description: >
+  Overlay extending NIST IR 8547 with accelerated US federal deadlines from EO 14412 (2026-06-22)
+  and OMB M-26-15 (2026-06-24): TLS 1.3 support by 2030-01-02, HVA key establishment by 2030-12-31,
+  and HVA digital signatures by 2031-12-31.
+reference: "EO 14412 (2026-06-22) + OMB M-26-15 (2026-06-24) + NIST IR 8547 Final"
+extends: ir8547
+signing_profile: nist-baseline
+gated_environments:
+  - production
+allow_hybrids: true
+require_pqc_in_prod: true
+
+deadlines:
+  tls13_by: "2030-01-02"
+  key_establishment_by: "2030-12-31"
+  signatures_by: "2031-12-31"
+  deprecated_after: "2030-12-31"
+  disallowed_after: "2035-12-31"
+
+rules:
+  QS-PQC-001:
+    enabled: true
+    baseline: warning
+    strict: error
+  QS-PQC-010:
+    enabled: true
+    baseline: error
+    strict: error
+  QS-PQC-050:
+    enabled: true
+    baseline: error
+    strict: error

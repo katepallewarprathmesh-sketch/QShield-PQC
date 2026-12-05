@@ -1,0 +1,147 @@
+name: "QShield-PQC Cryptographic Assurance Gate"
+description: "Emit a strict CycloneDX 1.6 CBOM, run PQC implementation-assurance detectors, and gate CI against NIST IR 8547 / EO 14412 / CNSA 2.0 schedules."
+author: "QShield-PQC Contributors"
+branding:
+  icon: "shield"
+  color: "blue"
+
+inputs:
+  path:
+    description: "Repository directory or file to scan"
+    required: false
+    default: "."
+  profile:
+    description: "Built-in compliance profile: ir8547 | eo14412-hva | cnsa2"
+    required: false
+    default: "ir8547"
+  policy:
+    description: "Optional path to a custom policy YAML file (overrides profile)"
+    required: false
+    default: ""
+  tier:
+    description: "Policy severity tier: baseline | strict"
+    required: false
+    default: "baseline"
+  as-of:
+    description: "Evaluation date in YYYY-MM-DD format (defaults to current UTC date)"
+    required: false
+    default: ""
+  fail-on:
+    description: "Minimum severity level that fails the job: error | warning | note | none"
+    required: false
+    default: "error"
+  cbom-out:
+    description: "Output path for CycloneDX 1.6 CBOM JSON"
+    required: false
+    default: "qshield-cbom.json"
+  sarif-out:
+    description: "Output path for SARIF 2.1.0 report JSON"
+    required: false
+    default: "qshield-results.sarif"
+  json-out:
+    description: "Output path for normalized JSON summary"
+    required: false
+    default: "qshield-summary.json"
+  diff-base:
+    description: "Optional git ref for diff-aware PR scanning"
+    required: false
+    default: ""
+  enable-asm-check:
+    description: "Enable experimental QS-PQC-011 compile+objdump check (true|false)"
+    required: false
+    default: "false"
+  upload-sarif:
+    description: "Upload SARIF report to GitHub Code Scanning (true|false)"
+    required: false
+    default: "true"
+  python-version:
+    description: "Python version to use for installing qshield-pqc"
+    required: false
+    default: "3.13"
+
+outputs:
+  cbom-path:
+    description: "Path to emitted CycloneDX 1.6 CBOM JSON"
+    value: ${{ inputs.cbom-out }}
+  sarif-path:
+    description: "Path to emitted SARIF 2.1.0 JSON"
+    value: ${{ inputs.sarif-out }}
+  finding-count:
+    description: "Total number of findings emitted"
+    value: ${{ steps.run-qshield.outputs.finding_count }}
+  error-count:
+    description: "Number of gated error-level findings"
+    value: ${{ steps.run-qshield.outputs.error_count }}
+  gate-status:
+    description: "Gate decision: pass or fail"
+    value: ${{ steps.run-qshield.outputs.gate_status }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: ${{ inputs.python-version }}
+
+    - name: Install qshield-pqc
+      shell: bash
+      run: |
+        python -m pip install --upgrade pip
+        python -m pip install "${{ github.action_path }}/.."
+
+    - name: Run QShield-PQC scan
+      id: run-qshield
+      shell: bash
+      run: |
+        set +e
+        ARGS=(
+          scan "${{ inputs.path }}"
+          --profile "${{ inputs.profile }}"
+          --tier "${{ inputs.tier }}"
+          --fail-on "${{ inputs.fail-on }}"
+          --cbom-out "${{ inputs.cbom-out }}"
+          --sarif-out "${{ inputs.sarif-out }}"
+          --json-out "${{ inputs.json-out }}"
+        )
+        if [[ -n "${{ inputs.policy }}" ]]; then
+          ARGS+=(--policy "${{ inputs.policy }}")
+        fi
+        if [[ -n "${{ inputs.as-of }}" ]]; then
+          ARGS+=(--as-of "${{ inputs.as-of }}")
+        fi
+        if [[ -n "${{ inputs.diff-base }}" ]]; then
+          ARGS+=(--diff-base "${{ inputs.diff-base }}")
+        fi
+        if [[ "${{ inputs.enable-asm-check }}" == "true" ]]; then
+          ARGS+=(--enable-asm-check)
+        fi
+
+        qshield-pqc "${ARGS[@]}"
+        EXIT_CODE=$?
+
+        if [[ -f "${{ inputs.json-out }}" ]]; then
+          FINDING_COUNT=$(python -c "import json; d=json.load(open('${{ inputs.json-out }}')); print(d['summary']['total_findings'])")
+          ERROR_COUNT=$(python -c "import json; d=json.load(open('${{ inputs.json-out }}')); print(d['summary']['gated_errors'])")
+        else
+          FINDING_COUNT=0
+          ERROR_COUNT=0
+        fi
+        echo "finding_count=${FINDING_COUNT}" >> "$GITHUB_OUTPUT"
+        echo "error_count=${ERROR_COUNT}" >> "$GITHUB_OUTPUT"
+        if [[ "$EXIT_CODE" -eq 0 ]]; then
+          echo "gate_status=pass" >> "$GITHUB_OUTPUT"
+        else
+          echo "gate_status=fail" >> "$GITHUB_OUTPUT"
+        fi
+        echo "exit_code=${EXIT_CODE}" >> "$GITHUB_OUTPUT"
+
+    - name: Upload SARIF to GitHub Code Scanning
+      if: ${{ inputs.upload-sarif == 'true' && hashFiles(inputs.sarif-out) != '' }}
+      uses: github/codeql-action/upload-sarif@v3
+      with:
+        sarif_file: ${{ inputs.sarif-out }}
+
+    - name: Enforce QShield-PQC exit gate
+      shell: bash
+      run: exit "${{ steps.run-qshield.outputs.exit_code }}"

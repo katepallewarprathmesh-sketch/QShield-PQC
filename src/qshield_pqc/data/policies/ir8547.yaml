@@ -1,0 +1,111 @@
+schema_version: "1.0"
+id: ir8547
+name: "NIST IR 8547 Final (Oct 2026) — Transition Baseline"
+version: "1.0.0"
+description: >
+  Default commercial and general-purpose transition schedule aligned with NIST IR 8547 Final
+  (published 2026-10-27). Quantum-vulnerable asymmetric signatures and key establishment at all
+  approved strengths are deprecated after 2030 (2031-01-01) and disallowed after 2035 (2036-01-01).
+reference: "NIST IR 8547 Final (2026-10-27)"
+extends: null
+signing_profile: nist-baseline
+gated_environments:
+  - production
+allow_hybrids: true
+require_pqc_in_prod: true
+strict_experimental_rules: false
+
+deadlines:
+  deprecated_after: "2030-12-31"
+  disallowed_after: "2035-12-31"
+
+parameter_requirements:
+  kem:
+    - ML-KEM-512
+    - ML-KEM-768
+    - ML-KEM-1024
+  signature:
+    - ML-DSA-44
+    - ML-DSA-65
+    - ML-DSA-87
+    - SLH-DSA-SHA2-128s
+    - SLH-DSA-SHA2-128f
+    - SLH-DSA-SHA2-192s
+    - SLH-DSA-SHA2-192f
+    - SLH-DSA-SHA2-256s
+    - SLH-DSA-SHA2-256f
+    - SLH-DSA-SHAKE-128s
+    - SLH-DSA-SHAKE-128f
+    - SLH-DSA-SHAKE-192s
+    - SLH-DSA-SHAKE-192f
+    - SLH-DSA-SHAKE-256s
+    - SLH-DSA-SHAKE-256f
+  stateful_signature:
+    - LMS
+    - HSS
+    - XMSS
+    - XMSSMT
+  disallowed_algorithms:
+    - MD5
+    - SHA-1
+    - DES
+    - 3DES
+    - RC4
+    - DSA
+    - RSA-1024
+    - TLSv1.0
+    - TLSv1.1
+  symmetric:
+    - AES-128
+    - AES-192
+    - AES-256
+    - ChaCha20-Poly1305
+  hash:
+    - SHA-256
+    - SHA-384
+    - SHA-512
+    - SHA3-256
+    - SHA3-384
+    - SHA3-512
+    - SHAKE128
+    - SHAKE256
+
+budgets:
+  max_sig_bytes: null
+  max_pk_bytes: null
+  max_ct_bytes: null
+  max_sk_bytes: null
+
+rules:
+  QS-PQC-001:
+    enabled: true
+    baseline: warning
+    strict: warning
+  QS-PQC-010:
+    enabled: true
+    baseline: warning
+    strict: error
+  QS-PQC-011:
+    enabled: true
+    baseline: warning
+    strict: warning
+  QS-PQC-020:
+    enabled: true
+    baseline: error
+    strict: error
+  QS-PQC-030:
+    enabled: true
+    baseline: error
+    strict: error
+  QS-PQC-040:
+    enabled: true
+    baseline: warning
+    strict: error
+  QS-PQC-050:
+    enabled: true
+    baseline: error
+    strict: error
+  QS-PQC-060:
+    enabled: true
+    baseline: note
+    strict: warning

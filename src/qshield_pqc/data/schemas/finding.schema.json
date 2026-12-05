@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://qshield-pqc.dev/schemas/finding.v1.schema.json",
+  "title": "QShield-PQC Finding v1",
+  "description": "Normalized WASI-ready detector output contract (maps losslessly to SARIF 2.1.0).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "rule_id",
+    "level",
+    "message",
+    "locations",
+    "environment",
+    "properties"
+  ],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "rule_id": { "type": "string", "pattern": "^QS-PQC-[0-9]{3}$" },
+    "level": { "type": "string", "enum": ["error", "warning", "note"] },
+    "message": { "type": "string", "minLength": 1 },
+    "environment": {
+      "type": "string",
+      "enum": ["production", "development", "test", "unknown"]
+    },
+    "fingerprint": { "type": ["string", "null"] },
+    "locations": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["file", "start_line"],
+        "properties": {
+          "file": { "type": "string", "minLength": 1 },
+          "start_line": { "type": "integer", "minimum": 1 },
+          "end_line": { "type": ["integer", "null"], "minimum": 1 },
+          "start_column": { "type": ["integer", "null"], "minimum": 1 },
+          "end_column": { "type": ["integer", "null"], "minimum": 1 },
+          "function": { "type": ["string", "null"] },
+          "snippet": { "type": ["string", "null"] }
+        }
+      }
+    },
+    "properties": {
+      "type": "object",
+      "required": ["fix_hint", "confidence", "detector_version"],
+      "properties": {
+        "cwe": { "type": ["string", "null"], "pattern": "^CWE-[0-9]+$" },
+        "ir8547_mapping": {
+          "type": ["string", "null"],
+          "enum": [
+            "approved",
+            "approved-hybrid",
+            "deprecated-after-2030",
+            "disallowed-after-2035",
+            "legacy-use",
+            "unstandardized",
+            null
+          ]
+        },
+        "profile_mapping": { "type": ["string", "null"] },
+        "exploitability": {
+          "type": ["string", "null"],
+          "enum": ["high", "medium", "low", "informational", null]
+        },
+        "fix_hint": { "type": "string", "minLength": 1 },
+        "confidence": { "type": "string", "enum": ["high", "medium", "low"] },
+        "detector_version": { "type": "string", "minLength": 1 },
+        "experimental": { "type": "boolean", "default": false },
+        "advisory_id": { "type": ["string", "null"] },
+        "algorithm": { "type": ["string", "null"] },
+        "reason_code": { "type": ["string", "null"] },
+        "mode": { "type": ["string", "null"] },
+        "source_url": { "type": ["string", "null"] }
+      }
+    }
+  }
+}

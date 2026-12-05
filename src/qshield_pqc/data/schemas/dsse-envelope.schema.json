@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://qshield-pqc.dev/schemas/dsse-envelope.v1.schema.json",
+  "title": "QShield-PQC DSSE Envelope v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["payloadType", "payload", "signatures", "qshield_provenance"],
+  "properties": {
+    "payloadType": {
+      "type": "string",
+      "enum": [
+        "application/vnd.qshield.cbom+json",
+        "application/vnd.qshield.key-attestation+json"
+      ]
+    },
+    "payload": { "type": "string", "minLength": 1 },
+    "signatures": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["keyid", "sig"],
+        "properties": {
+          "keyid": { "type": "string", "minLength": 1 },
+          "sig": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "qshield_provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "algorithm",
+        "signing_profile",
+        "payload_sha256",
+        "signed_at"
+      ],
+      "properties": {
+        "schema_version": { "const": "1.0" },
+        "algorithm": {
+          "type": "string",
+          "enum": ["ML-DSA-44", "ML-DSA-87", "SLH-DSA-SHA2-128f", "SLH-DSA-SHA2-256f"]
+        },
+        "signing_profile": { "type": "string", "enum": ["nist-baseline", "cnsa2"] },
+        "payload_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "policy_id": { "type": ["string", "null"] },
+        "policy_version": { "type": ["string", "null"] },
+        "as_of": { "type": ["string", "null"] },
+        "attestation_sha256": { "type": ["string", "null"], "pattern": "^[0-9a-f]{64}$" },
+        "signed_at": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

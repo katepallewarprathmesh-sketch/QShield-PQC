@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://qshield-pqc.dev/schemas/advisories.v1.schema.json",
+  "title": "QShield-PQC Advisory Database v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "updated_at", "advisories", "prototyping_flags"],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "updated_at": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+    "advisories": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "library",
+          "ecosystem",
+          "aliases",
+          "title",
+          "severity",
+          "affected_range",
+          "fixed_version",
+          "cwe",
+          "summary",
+          "fix_hint",
+          "source_url"
+        ],
+        "properties": {
+          "id": { "type": "string", "pattern": "^QS-ADV-[0-9]{4}-[0-9]{3}$" },
+          "library": { "type": "string", "minLength": 1 },
+          "package_names": { "type": "array", "items": { "type": "string" } },
+          "ecosystem": { "type": "string", "enum": ["c", "python", "go", "rust"] },
+          "aliases": { "type": "array", "items": { "type": "string" } },
+          "title": { "type": "string", "minLength": 1 },
+          "severity": { "type": "string", "enum": ["error", "warning", "note"] },
+          "exploitability": { "type": "string", "enum": ["high", "medium", "low"] },
+          "affected_range": { "type": "string", "minLength": 1 },
+          "fixed_version": { "type": ["string", "null"] },
+          "algorithms": { "type": "array", "items": { "type": "string" } },
+          "cwe": { "type": "string", "pattern": "^CWE-[0-9]+$" },
+          "summary": { "type": "string" },
+          "fix_hint": { "type": "string" },
+          "source_url": { "type": "string", "format": "uri" },
+          "target_functions": { "type": "array", "items": { "type": "string" } },
+          "compiler_matrix": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["compiler", "version_range", "flag_sets"],
+              "properties": {
+                "compiler": { "type": "string" },
+                "version_range": { "type": "string" },
+                "flag_sets": {
+                  "type": "array",
+                  "items": { "type": "array", "items": { "type": "string" } }
+                },
+                "arch": { "type": "array", "items": { "type": "string" } }
+              }
+            }
+          }
+        }
+      }
+    },
+    "prototyping_flags": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "flag", "bad_value", "severity", "title", "fix_hint", "source_url"],
+        "properties": {
+          "id": { "type": "string" },
+          "flag": { "type": "string" },
+          "bad_value": { "type": "string" },
+          "severity": { "type": "string", "enum": ["error", "warning", "note"] },
+          "title": { "type": "string" },
+          "fix_hint": { "type": "string" },
+          "cwe": { "type": "string", "pattern": "^CWE-[0-9]+$" },
+          "source_url": { "type": "string" }
+        }
+      }
+    }
+  }
+}
