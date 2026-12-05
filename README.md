@@ -1,82 +1,214 @@
+<div align="center">
+
 # QShield-PQC
 
+### Find outdated encryption, catch post-quantum bugs, and prepare for 2030+ compliance deadlines.
+
 [![CI](https://github.com/katepallewarprathmesh-sketch/QShield-PQC/actions/workflows/ci.yml/badge.svg)](https://github.com/katepallewarprathmesh-sketch/QShield-PQC/actions/workflows/ci.yml)
-[![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
-[![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-blue.svg)](pyproject.toml)
+[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-38bdf8)](pyproject.toml)
+[![License: Apache 2.0](https://img.shields.io/badge/license-Apache--2.0-77e3bd)](LICENSE)
 
-Post-quantum cryptographic assurance CLI, Python SDK, and GitHub Action — companion project to [QShield](https://github.com/katepallewarprathmesh-sketch/QShield).
+[Quick Start](#quick-start) · [What It Checks](#what-it-checks) · [GitHub Action](#github-action) · [Python SDK](#python-sdk) · [Companion: QShield](https://github.com/katepallewarprathmesh-sketch/QShield)
 
-| Capability | Standards & Output |
-|---|---|
-| **Cryptographic Inventory (CBOM)** | Strictly validated **CycloneDX 1.6** JSON with deterministic reproducibility |
-| **Implementation Assurance (`QS-PQC-001`–`060`)** | Python, Go, and C AST checks for KyberSlash timing leaks, opt-in `objdump` secret-branch analysis, hybrid KEM combiners (TLS 1.3 `X25519MLKEM768` & X-Wing aware), per-advisory dependency CVEs, artifact byte budgets, and crypto-agility |
-| **Time-Indexed Policy Gates** | Built-in **NIST IR 8547**, **EO 14412 / OMB M-26-15**, and **NSA CNSA 2.0** profiles with `--as-of YYYY-MM-DD` evaluation and YAML `extends:` inheritance |
-| **Code Scanning Integration** | **SARIF 2.1.0** output + zero-config composite **GitHub Action** |
-| **Post-Quantum Provenance** | **DSSE v1.0** CBOM signing using **ML-DSA-44 / ML-DSA-87** (FIPS 204), offline **SLH-DSA** (FIPS 205) root attestations, and append-only hash-chained snapshot logs |
+</div>
 
-## Installation
+---
+
+## Table of Contents
+
+- [What It Does](#what-it-does)
+- [How It Works](#how-it-works)
+- [Install](#install)
+- [Quick Start](#quick-start)
+- [What It Checks](#what-it-checks)
+- [Compliance Profiles & Future Deadlines](#compliance-profiles--future-deadlines)
+- [Signed Audit Reports](#signed-audit-reports)
+- [GitHub Action](#github-action)
+- [Inline Code Comments](#inline-code-comments)
+- [Python SDK](#python-sdk)
+- [CLI Commands & Exit Codes](#cli-commands--exit-codes)
+- [Development](#development)
+- [Related Projects & License](#related-projects--license)
+
+---
+
+## What It Does
+
+Most software today relies on encryption like RSA, ECDSA, and Ed25519. Future quantum computers will be able to break those algorithms, so standards bodies are phasing them out starting in **2030**.
+
+Moving to quantum-safe cryptography isn't just find-and-replace. Even when teams adopt new algorithms like ML-KEM or ML-DSA, small mistakes in code, compiler settings, or outdated libraries can leak secret keys.
+
+**QShield-PQC** scans your repository locally and answers three questions:
+
+1. **What cryptography do we use?** — Builds a complete, schema-validated inventory ([CycloneDX 1.6](https://cyclonedx.org/) CBOM) across Python, Go, C/C++, and lockfiles.
+2. **Is our implementation safe?** — Catches real bugs like timing leaks, unsafe hybrid key combiners, and known vulnerabilities in PQC libraries.
+3. **Are we on track for compliance?** — Checks your code against official transition dates (NIST IR 8547, EO 14412, CNSA 2.0) and can sign the report with quantum-resistant signatures for auditors.
+
+Everything runs **100% on your own machine or CI runner**. Nothing is uploaded to external servers.
+
+---
+
+## How It Works
+
+![QShield-PQC architecture](assets/architecture.svg)
+
+Point `qshield-pqc` at a folder or file. It discovers source code and dependencies, runs 8 focused checks, applies your chosen policy profile, and outputs terminal tables, JSON, CBOM, and SARIF reports.
+
+---
+
+## Install
+
+Requires **Python 3.11 or later**.
 
 ```bash
+git clone https://github.com/katepallewarprathmesh-sketch/QShield-PQC.git
+cd QShield-PQC
 pip install .
 ```
 
-With development/test dependencies:
+To verify the install:
 
 ```bash
-pip install -e ".[dev]"
+qshield-pqc version
 ```
 
-## CLI Usage
+---
+
+## Quick Start
 
 ```bash
-# Scan a repository and emit CycloneDX 1.6 CBOM + SARIF 2.1.0
-qshield-pqc scan . --profile ir8547 --cbom-out cbom.json --sarif-out results.sarif
+# 1. Scan your current project
+qshield-pqc scan .
 
-# Evaluate against a future compliance milestone
+# 2. Save machine-readable CBOM and SARIF reports
+qshield-pqc scan . --cbom-out cbom.json --sarif-out results.sarif
+
+# 3. Preview what will fail in 2031 (without changing your code)
 qshield-pqc scan . --profile ir8547 --as-of 2031-01-01
 
-# Enforce CNSA 2.0 strict gate (ML-KEM-1024, ML-DSA-87, single-tree LMS/XMSS)
-qshield-pqc scan . --profile cnsa2 --tier strict
-
-# Validate an existing CBOM against CycloneDX 1.6
-qshield-pqc validate-cbom cbom.json
-
-# Generate PQ keys, sign a CBOM into a DSSE envelope + snapshot chain, and verify
-qshield-pqc keygen --out-dir ./pq-keys --profile nist-baseline
-qshield-pqc sign cbom.json --key ./pq-keys/working.priv.json --out cbom.dsse.json --chain snapshots.jsonl
-qshield-pqc verify cbom.dsse.json --key ./pq-keys/working.pub.json --profile nist-baseline --cbom cbom.json --chain snapshots.jsonl
-
-# List built-in rules and compliance profiles
-qshield-pqc rules
-qshield-pqc policies
+# 4. Scan only files changed in a pull request
+qshield-pqc scan . --diff-base origin/main
 ```
 
-### Rule Summary
+### Example output
 
-| Rule | CWE | Baseline | Strict | Description |
-|---|---|---|---|---|
-| `QS-PQC-001` | `CWE-327` | `warning` | `warning` | Quantum-vulnerable or non-profile cryptographic algorithm (escalates on `--as-of` deadlines) |
-| `QS-PQC-010` | `CWE-385` | `warning` | `error` | Secret-dependent division/modulo by `q=3329` (KyberSlash1/2) |
-| `QS-PQC-011` | `CWE-385` | `warning` | `warning` | Compiler-introduced secret-dependent branch (opt-in `--enable-asm-check` + toolchain matrix) |
-| `QS-PQC-020` | `CWE-326` | `error` | `error` | Unsafe hybrid KEM shared-secret combiner |
-| `QS-PQC-030` | `CWE-937` | `error` | `error` | Vulnerable PQC library version or non-production build flag |
-| `QS-PQC-040` | — | `warning` | `error` | Cryptographic artifact exceeds declared byte budget |
-| `QS-PQC-050` | — | `error` | `error` | No post-quantum cryptography present in production |
-| `QS-PQC-060` | — | `note` | `warning` | Single-KEM dependency without crypto-agility abstraction |
+```text
+QShield-PQC v0.1.0 · Static and compiler-artifact post-quantum cryptographic assurance engine.
+Target: ./my-service | Profile: ir8547 (baseline) | As-Of: 2026-12-05 | Signing Profile: nist-baseline
+Files scanned: 12 (skipped: 0) | Assets: 4 (3 unique) | Deps: 2
+No cryptographic findings reported.
+CBOM written → cbom.json (CycloneDX 1.6 schema validated)
+Gate (error): PASS — gated errors=0, warnings=0, notes=0
+```
 
-### Exit Codes
+> Test folders (`tests/`, `*_test.go`, `test_*.py`) are tagged as `test` automatically, so test fixtures won't break your production CI gate.
 
-| Code | Meaning |
+---
+
+## What It Checks
+
+| Rule | What it catches (in plain English) | Default | Strict |
+|---|---|---|---|
+| `QS-PQC-001` | Outdated or weak algorithms (RSA, ECDSA, Ed25519, SHA-1) or ones not allowed by your profile | `warning`* | `warning`* |
+| `QS-PQC-010` | Secret-dependent division by `3329` in C code that can leak ML-KEM keys through timing (KyberSlash) | `warning` | `error` |
+| `QS-PQC-011` | Conditional branches added by compilers on secret data (opt-in `--enable-asm-check` + toolchain matrix) | `warning` | `warning` |
+| `QS-PQC-020` | Broken hybrid key exchanges (e.g., XORing keys or dropping a secret instead of using a KDF) | `error` | `error` |
+| `QS-PQC-030` | Outdated PQC packages with known CVEs (`liboqs`, `circl`, `pypqc`, etc.) or non-production build flags | `error` | `error` |
+| `QS-PQC-040` | Keys, signatures, or ciphertexts larger than your declared byte limit | `warning` | `error` |
+| `QS-PQC-050` | Production code that uses vulnerable encryption with zero quantum-safe cryptography adopted | `error` | `error` |
+| `QS-PQC-060` | Direct hard-coding to a single KEM library with no wrapper interface to swap it later | `note` | `warning` |
+
+*\*Automatically escalates to `error` after your profile's deadline date or when a `qshield:migrate` due date passes.*
+
+Run `qshield-pqc rules` to view the full catalog in your terminal.
+
+---
+
+## Compliance Profiles & Future Deadlines
+
+Choose a built-in profile with `--profile`, and test any date with `--as-of YYYY-MM-DD`:
+
+| Profile | Based On | Key Rules & Deadlines |
+|---|---|---|
+| `ir8547` *(default)* | **NIST IR 8547** | Deprecates RSA, ECDSA, EdDSA, and ECDH after **2030-12-31**; disallows after **2035-12-31**. Allows approved hybrids (such as TLS 1.3 `X25519MLKEM768` and X-Wing). |
+| `eo14412-hva` | **EO 14412 / OMB M-26-15** | US federal high-value asset schedule: TLS 1.3 by **2030-01-02**, PQC key exchange by **2030-12-31**, PQC signatures by **2031-12-31**. |
+| `cnsa2` | **NSA CNSA 2.0** | Strict high-security baseline: requires `ML-KEM-1024`, `ML-DSA-87`, and single-tree `LMS`/`XMSS` (disallows `HSS`/`XMSSMT`). |
+
+You can also create your own YAML policy and pass `--policy my-policy.yaml` (use `extends: ir8547` to customize without rewriting everything).
+
+---
+
+## Signed Audit Reports
+
+Need proof that a CBOM came from your build pipeline and hasn't been edited? Sign it with post-quantum digital signatures (**ML-DSA** working keys backed by an offline **SLH-DSA** root key) and record every scan in a hash-chained log:
+
+```bash
+# 1. Generate a key bundle once (choose nist-baseline or cnsa2)
+qshield-pqc keygen --out-dir ./pq-keys --profile nist-baseline
+
+# 2. Sign your CBOM and append it to an audit chain
+qshield-pqc sign cbom.json \
+  --key ./pq-keys/working.priv.json \
+  --out cbom.dsse.json \
+  --chain snapshots.jsonl
+
+# 3. Verify the signature, file integrity, and profile strength
+qshield-pqc verify cbom.dsse.json \
+  --key ./pq-keys/working.pub.json \
+  --profile nist-baseline \
+  --cbom cbom.json \
+  --chain snapshots.jsonl
+```
+
+If even one byte of the CBOM or audit log is changed, `verify` fails with exit code **`1`**. If someone tries to pass a weaker signature profile under `--profile cnsa2`, it fails with exit code **`2`**.
+
+---
+
+## GitHub Action
+
+Add automated checks and GitHub Code Scanning alerts to any repository in one step:
+
+```yaml
+name: PQC Security Gate
+on: [pull_request]
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  qshield-pqc:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: katepallewarprathmesh-sketch/QShield-PQC/action@main
+        with:
+          path: .
+          profile: ir8547
+          tier: baseline
+          fail-on: error
+```
+
+See [`action/README.md`](action/README.md) for all inputs, outputs, and scheduled 2031 forecast workflows.
+
+---
+
+## Inline Code Comments
+
+Track migrations, historical archives, and size limits directly inside comments (`#`, `//`, `/*`):
+
+| Comment | Purpose |
 |---|---|
-| `0` | Pass / Verified / Valid |
-| `1` | Gate failed / Verification failed / Invalid schema |
-| `2` | Signing profile mismatch |
-| `3` | Configuration or CLI argument error |
-| `4` | Runtime error |
+| `# qshield:migrate target=ML-DSA-65 due=2029-06-30 ticket=SEC-42` | Marks a planned upgrade (`note` until the due date, `error` once overdue) |
+| `# qshield:legacy-use reason="verify old invoices" ticket=AUD-7` | Tags read-only historical verification / archived decryption |
+| `# qshield:budget max_sig_bytes=3000 max_pk_bytes=1500` | Enforces maximum key or signature sizes (`QS-PQC-040`) |
+| `# qshield:agility-provider interface=KEMProvider` | Declares an algorithm wrapper interface (`QS-PQC-060`) |
+
+---
 
 ## Python SDK
 
-Interact through the `QShieldClient` facade and abstract base classes in `qshield_pqc.interfaces`.
+Use `QShieldClient` to run scans, validate CBOMs, or sign artifacts directly from Python:
 
 ```python
 from datetime import date
@@ -84,23 +216,26 @@ from qshield_pqc import QShieldClient, ScanOptions
 
 client = QShieldClient()
 report = client.scan(
-    ".",
+    "./my-service",
     ScanOptions(profile="ir8547", tier="baseline", as_of=date(2026, 12, 5)),
 )
-print(report.summary.gate_passed, report.summary.total_findings)
+
+print("Passed:", report.summary.gate_passed)
+print("Findings:", report.summary.total_findings)
 ```
 
-### Extending via Abstract Interfaces
+<details>
+<summary><strong>Extending QShield-PQC with custom plugins (click to expand)</strong></summary>
 
-Plug in custom implementations of `SourceCollector`, `CryptoDetector`, `CbomEmitter`, `SarifEmitter`, `PolicyEvaluator`, or `ProvenanceProvider`:
+Every stage of the pipeline is defined by an abstract base class in `qshield_pqc.interfaces` (`SourceCollector`, `CryptoDetector`, `CbomEmitter`, `SarifEmitter`, `PolicyEvaluator`, `ProvenanceProvider`). Pass your own implementation straight into `QShieldClient`:
 
 ```python
 from qshield_pqc import CryptoDetector, DetectorResult, QShieldClient, ScanUnit
 
-class CustomRuleDetector(CryptoDetector):
+class MyCustomDetector(CryptoDetector):
     @property
     def detector_id(self) -> str:
-        return "custom-rule-detector"
+        return "my-custom-detector"
 
     @property
     def detector_version(self) -> str:
@@ -113,56 +248,70 @@ class CustomRuleDetector(CryptoDetector):
     def analyze(self, unit: ScanUnit) -> DetectorResult:
         return DetectorResult()
 
-client = QShieldClient(extra_detectors=[CustomRuleDetector()])
+client = QShieldClient(extra_detectors=[MyCustomDetector()])
 ```
 
-## Inline Source Annotations
+</details>
 
-Recognized exclusively inside source comments (`#`, `//`, `/*`):
+---
 
-```python
-# qshield:migrate target=ML-DSA-65 due=2029-06-30 ticket=SEC-1042
-# qshield:legacy-use reason="verify archived records" ticket=AUD-77
-# qshield:budget max_sig_bytes=3000 max_pk_bytes=1500
-# qshield:agility-provider interface=KEMProvider
-```
+## CLI Commands & Exit Codes
 
-## GitHub Action
+| Command | What it does |
+|---|---|
+| `qshield-pqc scan <path>` | Scan files or a repository and emit reports |
+| `qshield-pqc validate-cbom <file>` | Validate a JSON file against the CycloneDX 1.6 schema |
+| `qshield-pqc keygen --out-dir <dir>` | Create an offline SLH-DSA root key + ML-DSA working key |
+| `qshield-pqc sign <cbom> --key <priv>` | Sign a CBOM into a DSSE envelope (and optional snapshot log) |
+| `qshield-pqc verify <env> --key <pub>` | Verify a signed DSSE envelope and optional chain |
+| `qshield-pqc rules` | List all built-in security rules (add `--json` for scripts) |
+| `qshield-pqc policies` | List bundled compliance profiles (add `--json` for scripts) |
+| `qshield-pqc corpus --manifest <file>` | Run an external labelled benchmark corpus |
+| `qshield-pqc version` | Print the installed version |
 
-```yaml
-- uses: katepallewarprathmesh-sketch/QShield-PQC/action@main
-  with:
-    path: .
-    profile: ir8547
-    tier: baseline
-    fail-on: error
-```
+| Exit Code | Meaning |
+|---|---|
+| `0` | Passed / valid / verified |
+| `1` | Policy gate failed, invalid schema, or tampered/invalid signature |
+| `2` | Signing profile mismatch (e.g., verifying a baseline signature under `cnsa2`) |
+| `3` | Invalid CLI flag, date, or configuration file |
+| `4` | Unexpected runtime error |
 
-See [`action/README.md`](action/README.md) for scheduled deadline forecasting and full workflow options.
+---
 
-## Repository Layout
-
-```text
-├── action/                 # Composite GitHub Action
-├── src/qshield_pqc/
-│   ├── __init__.py         # Public API exports
-│   ├── client.py           # QShieldClient facade
-│   ├── interfaces.py       # Abstract base classes (ABC)
-│   ├── models.py           # Public data models
-│   ├── errors.py           # Domain exception hierarchy
-│   ├── cli.py              # CLI adapter
-│   ├── py.typed            # PEP 561 typing marker
-│   ├── data/               # Bundled schemas, policies, advisories
-│   └── _internal/          # Encapsulated private implementation
-└── tests/                  # Public API, security-hardening, and CLI test suite
-```
-
-## Testing
+## Development
 
 ```bash
+git clone https://github.com/katepallewarprathmesh-sketch/QShield-PQC.git
+cd QShield-PQC
+pip install -e ".[dev]"
 pytest -v -W error
 ```
 
-## License
+<details>
+<summary><strong>Repository layout</strong></summary>
 
-Apache-2.0 — see [`LICENSE`](LICENSE).
+```text
+├── action/                  # Composite GitHub Action
+├── assets/                  # README diagrams
+├── src/qshield_pqc/
+│   ├── __init__.py          # Public exports
+│   ├── client.py            # QShieldClient entry point
+│   ├── interfaces.py        # Abstract base classes (ABC)
+│   ├── models.py            # Pydantic v2 data models
+│   ├── errors.py            # Exception types
+│   ├── cli.py               # Command-line interface
+│   ├── py.typed             # Type-checking marker (PEP 561)
+│   ├── data/                # Bundled schemas, policies, and advisories
+│   └── _internal/           # Private engine implementation
+└── tests/                   # Automated test suite
+```
+
+</details>
+
+---
+
+## Related Projects & License
+
+- **[QShield](https://github.com/katepallewarprathmesh-sketch/QShield)** — Companion tool focused on quantum circuit and quantum software supply-chain security.
+- Licensed under **Apache 2.0** — see [`LICENSE`](LICENSE) for details.

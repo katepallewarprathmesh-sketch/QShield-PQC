@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 320" width="960" height="320" role="img" aria-label="QShield-PQC architecture: source code and dependencies enter on the left, pass through inventory, detectors, and deadline policies in the center, and produce CBOM, SARIF, CI pass/fail, and signed provenance reports on the right.">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#111827"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#77e3bd"/>
+      <stop offset="100%" stop-color="#38bdf8"/>
+    </linearGradient>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#77e3bd"/>
+    </marker>
+    <style>
+      .font { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+      .kicker { font-size: 11px; font-weight: 700; letter-spacing: 1.4px; fill: #77e3bd; }
+      .title { font-size: 15px; font-weight: 700; fill: #f8fafc; }
+      .sub { font-size: 12px; fill: #94a3b8; }
+      .pill-text { font-size: 12px; font-weight: 600; fill: #e2e8f0; }
+      .pill-sub { font-size: 10.5px; fill: #94a3b8; }
+      .footer { font-size: 11px; fill: #64748b; }
+    </style>
+  </defs>
+
+  <!-- Canvas -->
+  <rect x="0.5" y="0.5" width="959" height="319" rx="16" fill="url(#bg)" stroke="#1e293b" stroke-width="1"/>
+  <rect x="0" y="0" width="960" height="4" rx="2" fill="url(#accent)"/>
+
+  <!-- Header -->
+  <text x="36" y="38" class="font kicker">HOW QSHIELD-PQC WORKS</text>
+  <text x="924" y="38" text-anchor="end" class="font footer">100% local execution · no cloud uploads</text>
+
+  <!-- Column 1: Inputs -->
+  <rect x="36" y="60" width="224" height="214" rx="12" fill="#162033" stroke="#26354d" stroke-width="1"/>
+  <text x="56" y="88" class="font kicker">1. YOUR PROJECT</text>
+
+  <rect x="52" y="104" width="192" height="42" rx="8" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+  <text x="68" y="123" class="font pill-text">Source Code</text>
+  <text x="68" y="138" class="font pill-sub">Python · Go · C / C++</text>
+
+  <rect x="52" y="158" width="192" height="42" rx="8" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+  <text x="68" y="177" class="font pill-text">Dependencies &amp; Builds</text>
+  <text x="68" y="192" class="font pill-sub">pip · uv · go.mod · CMake</text>
+
+  <rect x="52" y="212" width="192" height="42" rx="8" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+  <text x="68" y="231" class="font pill-text">Git Diff &amp; Comments</text>
+  <text x="68" y="246" class="font pill-sub">Changed files · qshield:* notes</text>
+
+  <!-- Connector 1 -> 2 -->
+  <line x1="264" y1="167" x2="314" y2="167" stroke="#77e3bd" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- Column 2: Engine -->
+  <rect x="322" y="54" width="316" height="226" rx="14" fill="#132535" stroke="#77e3bd" stroke-width="1.5"/>
+  <text x="344" y="83" class="font kicker">2. QSHIELD-PQC ENGINE</text>
+  <text x="616" y="83" text-anchor="end" class="mono pill-sub">QShieldClient</text>
+
+  <rect x="342" y="99" width="276" height="48" rx="8" fill="#0f172a" stroke="#2d4f5e" stroke-width="1"/>
+  <circle cx="362" cy="123" r="5" fill="#77e3bd"/>
+  <text x="378" y="120" class="font pill-text">Algorithm Inventory</text>
+  <text x="378" y="136" class="font pill-sub">Classical, hybrid &amp; post-quantum crypto</text>
+
+  <rect x="342" y="157" width="276" height="48" rx="8" fill="#0f172a" stroke="#2d4f5e" stroke-width="1"/>
+  <circle cx="362" cy="181" r="5" fill="#38bdf8"/>
+  <text x="378" y="178" class="font pill-text">8 Security Checks (001–060)</text>
+  <text x="378" y="194" class="font pill-sub">Timing leaks · branches · combiners · CVEs</text>
+
+  <rect x="342" y="215" width="276" height="48" rx="8" fill="#0f172a" stroke="#2d4f5e" stroke-width="1"/>
+  <circle cx="362" cy="239" r="5" fill="#a78bfa"/>
+  <text x="378" y="236" class="font pill-text">Deadline Policy Gate</text>
+  <text x="378" y="252" class="font pill-sub">IR 8547 · EO 14412 · CNSA 2.0 (--as-of date)</text>
+
+  <!-- Connector 2 -> 3 -->
+  <line x1="642" y1="167" x2="692" y2="167" stroke="#77e3bd" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- Column 3: Outputs -->
+  <rect x="700" y="60" width="224" height="214" rx="12" fill="#162033" stroke="#26354d" stroke-width="1"/>
+  <text x="720" y="88" class="font kicker">3. ACTIONABLE OUTPUT</text>
+
+  <rect x="716" y="102" width="192" height="36" rx="8" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+  <text x="732" y="118" class="font pill-text">CBOM Report</text>
+  <text x="732" y="131" class="font pill-sub">CycloneDX 1.6 JSON</text>
+
+  <rect x="716" y="144" width="192" height="36" rx="8" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+  <text x="732" y="160" class="font pill-text">SARIF Alerts</text>
+  <text x="732" y="173" class="font pill-sub">GitHub Code Scanning</text>
+
+  <rect x="716" y="186" width="192" height="36" rx="8" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+  <text x="732" y="202" class="font pill-text">CI Pass / Fail Gate</text>
+  <text x="732" y="215" class="font pill-sub">Exit codes 0, 1, or 2</text>
+
+  <rect x="716" y="228" width="192" height="36" rx="8" fill="#0f172a" stroke="#2d4f5e" stroke-width="1"/>
+  <text x="732" y="244" class="font pill-text">Signed Audit Log</text>
+  <text x="732" y="257" class="font pill-sub">ML-DSA &amp; SLH-DSA (DSSE)</text>
+
+  <!-- Bottom note -->
+  <text x="480" y="302" text-anchor="middle" class="font footer">Companion project to QShield  ·  Pluggable ABC interfaces  ·  ML-DSA &amp; SLH-DSA tamper-evident DSSE signing</text>
+</svg>
