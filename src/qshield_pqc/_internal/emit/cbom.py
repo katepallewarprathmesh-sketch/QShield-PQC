@@ -14,7 +14,7 @@ import jsonschema
 from jsonschema.validators import validator_for
 from referencing import Registry, Resource
 
-from qshield_pqc._internal.assets import DISCLAIMER, __version__, schemas_dir
+from qshield_pqc._internal.assets import TOOL_DESCRIPTION, __version__, schemas_dir
 from qshield_pqc._internal.catalog import lookup_algorithm
 from qshield_pqc._internal.detectors.repo_rules import classify_ir8547_status
 from qshield_pqc.models import CryptoAsset, DependencyPackage, Finding, PolicyConfig
@@ -274,7 +274,7 @@ def emit_cbom(
                         "type": "application",
                         "name": "qshield-pqc",
                         "version": __version__,
-                        "description": f"QShield-PQC cryptographic implementation-assurance engine. {DISCLAIMER}",
+                        "description": TOOL_DESCRIPTION,
                     }
                 ]
             },
@@ -288,7 +288,7 @@ def emit_cbom(
                 {"name": "qshield:policy.version", "value": policy.version},
                 {"name": "qshield:policy.signing_profile", "value": policy.signing_profile},
                 {"name": "qshield:as_of", "value": as_of.isoformat()},
-                {"name": "qshield:disclaimer", "value": DISCLAIMER},
+                {"name": "qshield:analysis.scope", "value": "static-and-compiler-artifact"},
             ],
         },
         "components": all_components,

@@ -8,7 +8,7 @@ from typing import Any
 
 from jsonschema.validators import validator_for
 
-from qshield_pqc._internal.assets import DISCLAIMER, __version__, schemas_dir
+from qshield_pqc._internal.assets import TOOL_DESCRIPTION, __version__, schemas_dir
 from qshield_pqc._internal.catalog import RULE_CATALOG
 from qshield_pqc.models import Finding, PolicyConfig
 
@@ -95,7 +95,7 @@ def emit_sarif(
                     "driver": {
                         "name": "QShield-PQC",
                         "version": __version__,
-                        "informationUri": "https://qshield-pqc.dev",
+                        "informationUri": "https://github.com/katepallewarprathmesh-sketch/QShield-PQC",
                         "rules": rules,
                     }
                 },
@@ -108,7 +108,7 @@ def emit_sarif(
                             "signing_profile": policy.signing_profile,
                             "tier": tier,
                             "as_of": as_of,
-                            "disclaimer": DISCLAIMER,
+                            "scope": TOOL_DESCRIPTION,
                         },
                     }
                 ],

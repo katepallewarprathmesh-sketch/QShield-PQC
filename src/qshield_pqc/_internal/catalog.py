@@ -885,7 +885,7 @@ RULE_CATALOG: dict[str, RuleMeta] = {
     "QS-PQC-011": RuleMeta(
         id="QS-PQC-011",
         slug="compiler-branch-timing-leak",
-        title="Compiler-introduced secret-dependent branch (experimental)",
+        title="Compiler-introduced secret-dependent branch (opt-in binary check)",
         description=(
             "Detects compiler-emitted conditional branches derived from secret input registers "
             "(depth <= 3) via opt-in objdump disassembly of allow-listed functions (e.g. "

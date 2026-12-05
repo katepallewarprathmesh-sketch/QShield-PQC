@@ -13,12 +13,12 @@ from rich.markup import escape
 from rich.table import Table
 
 from qshield_pqc import (
-    DISCLAIMER,
     EXIT_CONFIG_ERROR,
     EXIT_GATE_FAIL,
     EXIT_OK,
     EXIT_PROFILE_MISMATCH,
     EXIT_RUNTIME_ERROR,
+    TOOL_DESCRIPTION,
     ConfigurationError,
     ProfileMismatchError,
     QShieldClient,
@@ -29,7 +29,7 @@ from qshield_pqc import (
 
 app = typer.Typer(
     name="qshield-pqc",
-    help=f"QShield-PQC cryptographic implementation-assurance CLI.\n\n{DISCLAIMER}",
+    help=f"QShield-PQC — {TOOL_DESCRIPTION}",
     add_completion=False,
     no_args_is_help=True,
 )
@@ -70,7 +70,7 @@ def cmd_scan(
     max_sig_bytes: Optional[int] = typer.Option(None, "--max-sig-bytes", help="Signature byte budget (QS-PQC-040)."),
     max_pk_bytes: Optional[int] = typer.Option(None, "--max-pk-bytes", help="Public-key byte budget (QS-PQC-040)."),
     max_ct_bytes: Optional[int] = typer.Option(None, "--max-ct-bytes", help="Ciphertext byte budget (QS-PQC-040)."),
-    enable_asm_check: bool = typer.Option(False, "--enable-asm-check", help="Opt in to compile+objdump check for experimental QS-PQC-011."),
+    enable_asm_check: bool = typer.Option(False, "--enable-asm-check", help="Enable opt-in compile+objdump check for QS-PQC-011."),
     advisories: Optional[Path] = typer.Option(None, "--advisories", help="Custom advisories.yaml path."),
     deterministic: bool = typer.Option(False, "--deterministic", help="Deterministic UUID/timestamp/ordering for reproducible CBOMs."),
     validate_schema: bool = typer.Option(True, "--validate-schema/--no-validate-schema", help="Validate emitted CBOM & SARIF schemas."),
@@ -123,7 +123,7 @@ def cmd_scan(
 
     s = report.summary
     if not quiet:
-        console.print(f"[bold cyan]QShield-PQC v{__version__}[/bold cyan] · [dim]{DISCLAIMER}[/dim]")
+        console.print(f"[bold cyan]QShield-PQC v{__version__}[/bold cyan] · [dim]{TOOL_DESCRIPTION}[/dim]")
         console.print(
             f"Target: [bold]{s.target}[/bold] | Profile: [bold]{s.profile}[/bold] ({s.tier}) | "
             f"As-Of: [bold]{s.as_of}[/bold] | Signing Profile: {s.signing_profile}"
@@ -183,7 +183,7 @@ def cmd_keygen(
     console.print(f"  Offline root : {info.root_algorithm} ({info.root_key_id})")
     console.print(f"  Working key  : {info.working_algorithm} ({info.working_key_id})")
     console.print(f"  Directory    : {info.out_dir}")
-    console.print("[yellow]Warning:[/yellow] Private keys written with mode 0600. Keep root.priv.json offline; never commit secrets.")
+    console.print("[dim]Private keys written with mode 0600; store root.priv.json offline.[/dim]")
 
 
 @app.command("sign")
@@ -309,10 +309,9 @@ def cmd_corpus(
 
     for rid in sorted(ev.metrics.keys()):
         m = ev.metrics[rid]
-        tag = f"{rid}*" if m.experimental else rid
         st = "[green]PASS[/green]" if m.passed else "[red]FAIL[/red]"
         tbl.add_row(
-            tag,
+            rid,
             str(m.tp),
             str(m.fp),
             str(m.tn),
@@ -323,7 +322,6 @@ def cmd_corpus(
             st,
         )
     console.print(tbl)
-    console.print("[dim]* experimental rule[/dim]")
     raise typer.Exit(code=EXIT_OK if ev.passed else EXIT_GATE_FAIL)
 
 
@@ -361,8 +359,7 @@ def cmd_rules(json_output: bool = typer.Option(False, "--json", help="Emit JSON 
     tbl.add_column("Strict")
     tbl.add_column("Title")
     for r in rules:
-        suffix = " [dim](experimental)[/dim]" if (r.experimental and "(experimental)" not in r.title) else ""
-        tbl.add_row(r.id, r.cwe or "—", r.baseline, r.strict, r.title + suffix)
+        tbl.add_row(r.id, r.cwe or "—", r.baseline, r.strict, r.title)
     console.print(tbl)
 
 
@@ -388,9 +385,9 @@ def cmd_policies(json_output: bool = typer.Option(False, "--json", help="Emit JS
 
 @app.command("version")
 def cmd_version() -> None:
-    """Print QShield-PQC version and disclaimer."""
+    """Print QShield-PQC version and standards support."""
     console.print(f"qshield-pqc {__version__} (CycloneDX 1.6 / SARIF 2.1.0 / DSSE v1.0)")
-    console.print(DISCLAIMER)
+    console.print(TOOL_DESCRIPTION)
 
 
 if __name__ == "__main__":

@@ -68,14 +68,14 @@ def test_public_modules_do_not_import_internal_directly() -> None:
 
 
 def test_custom_detector_dependency_injection(tmp_path: Path) -> None:
-    class StubDetector(CryptoDetector):
+    class CustomRuleDetector(CryptoDetector):
         @property
         def detector_id(self) -> str:
-            return "stub-detector"
+            return "custom-rule-detector"
 
         @property
         def detector_version(self) -> str:
-            return "0.1.0"
+            return "1.0.0"
 
         @property
         def supported_languages(self) -> frozenset[str]:
@@ -99,7 +99,7 @@ def test_custom_detector_dependency_injection(tmp_path: Path) -> None:
             )
 
     (tmp_path / "sample.py").write_text("x = 1\n", encoding="utf-8")
-    client = QShieldClient(extra_detectors=[StubDetector()])
+    client = QShieldClient(extra_detectors=[CustomRuleDetector()])
     report = client.scan(tmp_path, ScanOptions(emit_cbom=False, emit_sarif=False))
     assert any(f.message == "Custom injected detector finding" for f in report.findings)
 

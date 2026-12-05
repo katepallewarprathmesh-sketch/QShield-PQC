@@ -1,4 +1,4 @@
-"""QS-PQC-011 (experimental): Compiler-introduced secret-dependent branch detector.
+"""QS-PQC-011: Compiler-introduced secret-dependent branch detector.
 
 Dual-mode branch analysis:
 - Mode A (disassembly): Opt-in via --enable-asm-check. Compiles only allow-listed C
@@ -359,8 +359,10 @@ def run_asm_branch_detector(
                         continue
                     disasm_checked_units.add(unit.rel_path)
                     for fn_name, fn_line in target_fns:
+                        if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", fn_name):
+                            continue
                         od = subprocess.run(
-                            [objdump_bin, "-d", f"--disassemble={fn_name}", str(obj_file)],
+                            [objdump_bin, "-d", f"--disassemble={fn_name}", "--", str(obj_file)],
                             capture_output=True,
                             text=True,
                             timeout=10,
@@ -376,7 +378,7 @@ def run_asm_branch_detector(
                                 rule_id="QS-PQC-011",
                                 level="warning",
                                 message=(
-                                    f"[experimental] Compiler-emitted secret-dependent branch in '{fn_name}' "
+                                    f"Compiler-emitted secret-dependent branch in '{fn_name}' "
                                     f"at {addr_hex} (`{instr}`) under {Path(comp_bin).name} {' '.join(safe_flags)}."
                                 ),
                                 environment=unit.environment,
@@ -468,7 +470,7 @@ def run_asm_branch_detector(
                     rule_id="QS-PQC-011",
                     level="warning",
                     message=(
-                        f"[experimental] Toolchain matrix match ({aliases}): {lib} {matched_ver} compiled with "
+                        f"Toolchain matrix match ({aliases}): {lib} {matched_ver} compiled with "
                         f"{cfg.compiler} {cfg.compiler_version or ''} {' '.join(matched_flag_set)} is known to "
                         f"emit secret-dependent branches."
                     ),

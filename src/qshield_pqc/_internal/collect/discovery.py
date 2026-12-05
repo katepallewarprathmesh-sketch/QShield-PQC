@@ -70,6 +70,27 @@ _RE_LEGACY = re.compile(r"qshield:legacy-use\b(?P<body>[^\n*]*)", re.IGNORECASE)
 _RE_BUDGET = re.compile(r"qshield:budget\b(?P<body>[^\n*]*)", re.IGNORECASE)
 _RE_AGILITY = re.compile(r"qshield:agility-provider\b(?P<body>[^\n*]*)", re.IGNORECASE)
 _RE_KV = re.compile(r'([a-zA-Z_][a-zA-Z0-9_]*)=("([^"]*)"|\'([^\']*)\'|([^\s,;]+))')
+_RE_COMMENT_PREFIX = re.compile(r"^\s*(?:#|//|/\*|\*)")
+_RE_INLINE_COMMENT = re.compile(r"(?:#|//|/\*).*?qshield:", re.IGNORECASE)
+_RE_SAFE_GIT_REF = re.compile(r"^[A-Za-z0-9._/^~@{}-]+$")
+
+
+def _is_comment_annotation(line: str) -> bool:
+    """Ensure annotations appear inside comments, never inside executable string literals."""
+    if _RE_COMMENT_PREFIX.match(line):
+        return True
+    idx = line.lower().find("qshield:")
+    if idx <= 0:
+        return False
+    prefix = line[:idx]
+    # Reject lines where qshield: is quoted without a preceding comment marker
+    for marker in ("#", "//", "/*"):
+        mpos = prefix.rfind(marker)
+        if mpos != -1:
+            before = prefix[:mpos]
+            if before.count('"') % 2 == 0 and before.count("'") % 2 == 0:
+                return True
+    return False
 
 
 def _parse_kv(body: str) -> dict[str, str]:
@@ -85,7 +106,7 @@ def parse_annotations(content: str) -> list[SourceAnnotation]:
     """Parse qshield:migrate, qshield:legacy-use, qshield:budget, and qshield:agility-provider."""
     annotations: list[SourceAnnotation] = []
     for idx, line in enumerate(content.splitlines(), start=1):
-        if "qshield:" not in line.lower():
+        if "qshield:" not in line.lower() or not _is_comment_annotation(line):
             continue
         raw = line.strip()
         if m := _RE_MIGRATE.search(line):
@@ -195,8 +216,10 @@ def _is_excluded(rel_path: str, excludes: list[str]) -> bool:
 
 
 def _git_changed_files(root: Path, diff_base: str) -> set[str]:
+    if not diff_base or diff_base.startswith("-") or not _RE_SAFE_GIT_REF.fullmatch(diff_base) or ".." in diff_base.replace("...", ""):
+        raise ValueError(f"Invalid git diff ref: '{diff_base}'")
     proc = subprocess.run(
-        ["git", "diff", "--name-only", "--diff-filter=ACMR", diff_base],
+        ["git", "diff", "--name-only", "--diff-filter=ACMR", diff_base, "--"],
         cwd=str(root),
         capture_output=True,
         text=True,
@@ -204,7 +227,7 @@ def _git_changed_files(root: Path, diff_base: str) -> set[str]:
         check=False,
     )
     if proc.returncode != 0:
-        raise RuntimeError(f"git diff failed ({proc.returncode}): {proc.stderr.strip()}")
+        raise ValueError(f"git diff failed ({proc.returncode}): {proc.stderr.strip()}")
     return {line.strip().replace("\\", "/") for line in proc.stdout.splitlines() if line.strip()}
 
 
@@ -304,10 +327,20 @@ def discover_units(
         changed: set[str] | None = None
         if diff_base:
             changed = _git_changed_files(root, diff_base)
-        for dirpath, dirnames, filenames in os.walk(root):
-            dirnames[:] = sorted(d for d in dirnames if d not in EXCLUDED_DIRS)
+        for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
+            dirnames[:] = sorted(
+                d for d in dirnames
+                if d not in EXCLUDED_DIRS and not (Path(dirpath) / d).is_symlink()
+            )
             for fn in sorted(filenames):
                 fp = Path(dirpath) / fn
+                if fp.is_symlink():
+                    try:
+                        resolved_fp = fp.resolve(strict=True)
+                        resolved_fp.relative_to(root)
+                    except (OSError, ValueError):
+                        result.skipped_count += 1
+                        continue
                 rel = fp.relative_to(root).as_posix()
                 if _is_excluded(rel, excludes):
                     continue

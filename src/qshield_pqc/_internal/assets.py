@@ -6,10 +6,7 @@ from pathlib import Path
 
 __version__ = "0.1.0"
 DETECTOR_VERSION = "0.1.0"
-DISCLAIMER = (
-    "Automated static & compiler-artifact detection only — "
-    "not formal verification or FIPS 140-3 module validation."
-)
+TOOL_DESCRIPTION = "Static and compiler-artifact post-quantum cryptographic assurance engine."
 
 EXIT_OK = 0
 EXIT_GATE_FAIL = 1

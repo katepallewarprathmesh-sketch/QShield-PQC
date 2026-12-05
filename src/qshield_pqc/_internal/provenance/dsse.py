@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import hmac
 import json
 import os
 from dataclasses import dataclass, field
@@ -402,7 +403,7 @@ def verify_envelope(
     env_alg = prov["algorithm"]
     env_profile = prov["signing_profile"]
 
-    # 1. Profile strength check -> EXIT_PROFILE_MISMATCH (2) (exit code 2)
+    # 1. Profile strength check (exit code 2)
     if required_profile is not None:
         req_work_alg, _ = PROFILE_ALGORITHMS[required_profile]
         if env_profile != required_profile or env_alg != req_work_alg or pub_alg != req_work_alg:
@@ -444,7 +445,7 @@ def verify_envelope(
             message=f"Corrupt base64 payload: {exc}",
         )
     actual_sha = _sha256_hex(payload_bytes)
-    if actual_sha != prov["payload_sha256"]:
+    if not hmac.compare_digest(actual_sha, prov["payload_sha256"]):
         return VerificationResult(
             valid=False,
             status="tampered",
@@ -454,9 +455,16 @@ def verify_envelope(
 
     # 3. Verify external CBOM file byte-for-byte if provided
     if cbom_path is not None:
+        if not cbom_path.is_file():
+            return VerificationResult(
+                valid=False,
+                status="tampered",
+                exit_code=EXIT_GATE_FAIL,
+                message=f"External CBOM file not found: '{cbom_path}'.",
+            )
         raw_cbom = cbom_path.read_bytes()
         raw_sha = _sha256_hex(raw_cbom)
-        if raw_sha != actual_sha:
+        if not hmac.compare_digest(raw_sha, actual_sha):
             return VerificationResult(
                 valid=False,
                 status="tampered",

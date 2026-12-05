@@ -1,5 +1,5 @@
 name: "QShield-PQC Cryptographic Assurance Gate"
-description: "Emit a strict CycloneDX 1.6 CBOM, run PQC implementation-assurance detectors, and gate CI against NIST IR 8547 / EO 14412 / CNSA 2.0 schedules."
+description: "Emit a CycloneDX 1.6 CBOM, run post-quantum assurance detectors, and gate CI against NIST IR 8547, EO 14412, and CNSA 2.0 schedules."
 author: "QShield-PQC Contributors"
 branding:
   icon: "shield"
@@ -47,7 +47,7 @@ inputs:
     required: false
     default: ""
   enable-asm-check:
-    description: "Enable experimental QS-PQC-011 compile+objdump check (true|false)"
+    description: "Enable opt-in QS-PQC-011 compiler-artifact branch check (true|false)"
     required: false
     default: "false"
   upload-sarif:
@@ -86,55 +86,76 @@ runs:
 
     - name: Install qshield-pqc
       shell: bash
+      env:
+        QS_ACTION_PATH: ${{ github.action_path }}
       run: |
         python -m pip install --upgrade pip
-        python -m pip install "${{ github.action_path }}/.."
+        python -m pip install "${QS_ACTION_PATH}/.."
 
     - name: Run QShield-PQC scan
       id: run-qshield
       shell: bash
+      env:
+        QS_PATH: ${{ inputs.path }}
+        QS_PROFILE: ${{ inputs.profile }}
+        QS_POLICY: ${{ inputs.policy }}
+        QS_TIER: ${{ inputs.tier }}
+        QS_AS_OF: ${{ inputs.as-of }}
+        QS_FAIL_ON: ${{ inputs.fail-on }}
+        QS_CBOM_OUT: ${{ inputs.cbom-out }}
+        QS_SARIF_OUT: ${{ inputs.sarif-out }}
+        QS_JSON_OUT: ${{ inputs.json-out }}
+        QS_DIFF_BASE: ${{ inputs.diff-base }}
+        QS_ENABLE_ASM_CHECK: ${{ inputs.enable-asm-check }}
       run: |
         set +e
         ARGS=(
-          scan "${{ inputs.path }}"
-          --profile "${{ inputs.profile }}"
-          --tier "${{ inputs.tier }}"
-          --fail-on "${{ inputs.fail-on }}"
-          --cbom-out "${{ inputs.cbom-out }}"
-          --sarif-out "${{ inputs.sarif-out }}"
-          --json-out "${{ inputs.json-out }}"
+          scan "${QS_PATH}"
+          --profile "${QS_PROFILE}"
+          --tier "${QS_TIER}"
+          --fail-on "${QS_FAIL_ON}"
+          --cbom-out "${QS_CBOM_OUT}"
+          --sarif-out "${QS_SARIF_OUT}"
+          --json-out "${QS_JSON_OUT}"
         )
-        if [[ -n "${{ inputs.policy }}" ]]; then
-          ARGS+=(--policy "${{ inputs.policy }}")
+        if [[ -n "${QS_POLICY}" ]]; then
+          ARGS+=(--policy "${QS_POLICY}")
         fi
-        if [[ -n "${{ inputs.as-of }}" ]]; then
-          ARGS+=(--as-of "${{ inputs.as-of }}")
+        if [[ -n "${QS_AS_OF}" ]]; then
+          ARGS+=(--as-of "${QS_AS_OF}")
         fi
-        if [[ -n "${{ inputs.diff-base }}" ]]; then
-          ARGS+=(--diff-base "${{ inputs.diff-base }}")
+        if [[ -n "${QS_DIFF_BASE}" ]]; then
+          ARGS+=(--diff-base "${QS_DIFF_BASE}")
         fi
-        if [[ "${{ inputs.enable-asm-check }}" == "true" ]]; then
+        if [[ "${QS_ENABLE_ASM_CHECK}" == "true" ]]; then
           ARGS+=(--enable-asm-check)
         fi
 
         qshield-pqc "${ARGS[@]}"
         EXIT_CODE=$?
 
-        if [[ -f "${{ inputs.json-out }}" ]]; then
-          FINDING_COUNT=$(python -c "import json; d=json.load(open('${{ inputs.json-out }}')); print(d['summary']['total_findings'])")
-          ERROR_COUNT=$(python -c "import json; d=json.load(open('${{ inputs.json-out }}')); print(d['summary']['gated_errors'])")
+        if [[ -f "${QS_JSON_OUT}" ]]; then
+          read -r FINDING_COUNT ERROR_COUNT < <(python - "${QS_JSON_OUT}" <<'PY'
+        import json, sys
+        with open(sys.argv[1], encoding="utf-8") as fh:
+            s = json.load(fh)["summary"]
+        print(s["total_findings"], s["gated_errors"])
+        PY
+          )
         else
           FINDING_COUNT=0
           ERROR_COUNT=0
         fi
-        echo "finding_count=${FINDING_COUNT}" >> "$GITHUB_OUTPUT"
-        echo "error_count=${ERROR_COUNT}" >> "$GITHUB_OUTPUT"
-        if [[ "$EXIT_CODE" -eq 0 ]]; then
-          echo "gate_status=pass" >> "$GITHUB_OUTPUT"
-        else
-          echo "gate_status=fail" >> "$GITHUB_OUTPUT"
-        fi
-        echo "exit_code=${EXIT_CODE}" >> "$GITHUB_OUTPUT"
+        {
+          echo "finding_count=${FINDING_COUNT}"
+          echo "error_count=${ERROR_COUNT}"
+          if [[ "${EXIT_CODE}" -eq 0 ]]; then
+            echo "gate_status=pass"
+          else
+            echo "gate_status=fail"
+          fi
+          echo "exit_code=${EXIT_CODE}"
+        } >> "${GITHUB_OUTPUT}"
 
     - name: Upload SARIF to GitHub Code Scanning
       if: ${{ inputs.upload-sarif == 'true' && hashFiles(inputs.sarif-out) != '' }}
@@ -144,4 +165,6 @@ runs:
 
     - name: Enforce QShield-PQC exit gate
       shell: bash
-      run: exit "${{ steps.run-qshield.outputs.exit_code }}"
+      env:
+        QS_EXIT_CODE: ${{ steps.run-qshield.outputs.exit_code }}
+      run: exit "${QS_EXIT_CODE}"

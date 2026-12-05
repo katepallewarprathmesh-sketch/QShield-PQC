@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from copy import deepcopy
 from pathlib import Path
 from typing import Any
@@ -14,6 +15,7 @@ from qshield_pqc._internal.assets import policies_dir, schemas_dir
 from qshield_pqc.models import Finding, PolicyConfig
 
 SEVERITY_RANK = {"note": 1, "warning": 2, "error": 3}
+_RE_POLICY_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$")
 
 
 def _deep_merge(base: dict[str, Any], child: dict[str, Any]) -> dict[str, Any]:
@@ -42,12 +44,16 @@ def _validate_policy_dict(data: dict[str, Any]) -> None:
 
 
 def _resolve_raw(path_or_id: str | Path, seen: set[str]) -> dict[str, Any]:
-    p = Path(path_or_id)
-    if not p.is_file():
-        candidate = policies_dir() / f"{path_or_id}.yaml"
-        if not candidate.is_file():
-            raise FileNotFoundError(f"Policy '{path_or_id}' not found (checked {p} and {candidate}).")
-        p = candidate
+    if isinstance(path_or_id, str) and _RE_POLICY_ID.fullmatch(path_or_id):
+        candidate = (policies_dir() / f"{path_or_id}.yaml").resolve()
+        if candidate.parent == policies_dir().resolve() and candidate.is_file():
+            p = candidate
+        else:
+            raise FileNotFoundError(f"Unknown built-in policy profile '{path_or_id}'.")
+    else:
+        p = Path(path_or_id)
+        if not p.is_file():
+            raise FileNotFoundError(f"Policy file not found: '{path_or_id}'.")
     key = str(p.resolve())
     if key in seen:
         raise ValueError(f"Circular policy inheritance detected at {p}")

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Sequence
 from datetime import datetime, timezone
 from pathlib import Path
@@ -88,9 +89,12 @@ class QShieldClient:
         eval_date = opts.as_of or datetime.now(timezone.utc).date()
 
         try:
-            policy = self._policy_evaluator.load(
-                opts.policy_path if opts.policy_path is not None else opts.profile
-            )
+            if opts.policy_path is None:
+                if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}", opts.profile):
+                    raise ValueError(f"Invalid built-in profile name: '{opts.profile}'")
+                policy = self._policy_evaluator.load(opts.profile)
+            else:
+                policy = self._policy_evaluator.load(opts.policy_path)
             collected = self._collector.collect(
                 target_path,
                 default_env=opts.default_env,

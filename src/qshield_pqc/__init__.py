@@ -49,10 +49,7 @@ from qshield_pqc.models import (
 )
 
 __version__ = "0.1.0"
-DISCLAIMER = (
-    "Automated static & compiler-artifact detection only — "
-    "not formal verification or FIPS 140-3 module validation."
-)
+TOOL_DESCRIPTION = "Static and compiler-artifact post-quantum cryptographic assurance engine."
 
 EXIT_OK = 0
 EXIT_GATE_FAIL = 1
@@ -61,12 +58,12 @@ EXIT_CONFIG_ERROR = 3
 EXIT_RUNTIME_ERROR = 4
 
 __all__ = [
-    "DISCLAIMER",
     "EXIT_CONFIG_ERROR",
     "EXIT_GATE_FAIL",
     "EXIT_OK",
     "EXIT_PROFILE_MISMATCH",
     "EXIT_RUNTIME_ERROR",
+    "TOOL_DESCRIPTION",
     "CbomEmitter",
     "CollectionResult",
     "ConfigurationError",
